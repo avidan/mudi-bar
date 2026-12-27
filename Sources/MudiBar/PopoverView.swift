@@ -495,8 +495,22 @@ struct SettingsTab: View {
                         Button("Save", action: save).disabled(password.isEmpty)
                     }
                 }
-                Text("Stored in your macOS Keychain. Same password as the Mudi's web admin.")
+                Text("Stored in your macOS Keychain. Same password as the Mudi's web admin. After \(GLClient.maxFailedLogins) wrong passwords MudiBar stops trying, well before the Mudi's lockout at 10. Saving the password again resumes.")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+            Card(title: "Remote access", icon: "point.3.connected.trianglepath.dotted") {
+                LabeledContent("Tailscale / ZeroTier") {
+                    TextField("100.x.y.z (optional)", text: $store.remoteHost).textFieldStyle(.roundedBorder).frame(width: 180)
+                }
+                if let ts = store.tailscaleAddress, ts != store.remoteHost {
+                    Button("Use the Mudi's Tailscale address (\(ts))") { store.remoteHost = ts }
+                        .buttonStyle(.link).font(.caption)
+                }
+                Text("MudiBar talks to the Mudi at the address above, so this Mac normally has to be on its Wi-Fi or LAN. If the Mudi and this Mac are on the same tailnet or ZeroTier network, enter the Mudi's address there; MudiBar switches to it when the LAN address doesn't answer and switches back when it does.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if store.onRemote, let h = store.connectedHost {
+                    Label("Connected remotely via \(h)", systemImage: "network").font(.caption).foregroundStyle(.green)
+                }
             }
             Card(title: "Menu bar", icon: "menubar.rectangle") {
                 Toggle("Network type (5G / LTE)", isOn: $store.showTypeInBar)

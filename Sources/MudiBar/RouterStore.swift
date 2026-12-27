@@ -137,6 +137,12 @@ final class RouterStore {
     // Settings (persisted)
     var host: String { didSet { UserDefaults.standard.set(host, forKey: "host"); reconfigure() } }
     var username: String { didSet { UserDefaults.standard.set(username, forKey: "username"); reconfigure() } }
+    /// Second address for the Mudi (Tailscale / ZeroTier), used when the LAN address doesn't answer.
+    var remoteHost: String { didSet { UserDefaults.standard.set(remoteHost, forKey: "remoteHost"); reconfigure() } }
+    /// Address actually in use right now.
+    var connectedHost: String?
+    var onRemote: Bool { connectedHost != nil && connectedHost != host }
+    var tailscaleAddress: String? { J.str(J.path(raw["tailscale.get_status"], "address_v4")).flatMap { $0.isEmpty ? nil : $0.components(separatedBy: "/").first } }
     var interval: Double { didSet { UserDefaults.standard.set(interval, forKey: "interval") } }
     var showBatteryInBar: Bool { didSet { UserDefaults.standard.set(showBatteryInBar, forKey: "showBattery") } }
     var showTypeInBar: Bool { didSet { UserDefaults.standard.set(showTypeInBar, forKey: "showType") } }
@@ -232,6 +238,8 @@ final class RouterStore {
         let u = d.string(forKey: "username") ?? "root"
         host = h
         username = u
+        let r = d.string(forKey: "remoteHost") ?? ""
+        remoteHost = r
         interval = d.object(forKey: "interval") as? Double ?? 5
         showBatteryInBar = d.object(forKey: "showBattery") as? Bool ?? true
         showTypeInBar = d.object(forKey: "showType") as? Bool ?? true
@@ -241,8 +249,18 @@ final class RouterStore {
         hotkeyEnabled = d.object(forKey: "hotkey") as? Bool ?? true
         let pw = Keychain.get("password") ?? ""
         hasPassword = !pw.isEmpty
-        client = GLClient(host: h, username: u, password: pw)
-        if demo { loadDemo() } else { start(); setupMacFeatures() }
+        client = GLClient(host: h, remoteHost: r, username: u, password: pw)
+        if demo { loadDemo() } else {
+            start(); setupMacFeatures()
+            // After sleep, check the session (alive) and poll right away instead of waiting out the interval.
+            NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in
+                    guard let self else { return }
+                    await self.client.keepAlive()
+                    await self.refresh(full: true)
+                }
+            }
+        }
     }
 
     func setPassword(_ pw: String) {
@@ -253,10 +271,10 @@ final class RouterStore {
 
     private func reconfigure() {
         let pw = Keychain.get("password") ?? ""
-        let h = host, u = username
+        let h = host, u = username, r = remoteHost
         supported = [:]
         Task {
-            await client.update(host: h, username: u, password: pw)
+            await client.update(host: h, remoteHost: r, username: u, password: pw)
             await refresh(full: true)
         }
     }
@@ -283,7 +301,8 @@ final class RouterStore {
 
         guard hasPassword else {
             reachable = await client.ping()
-            error = reachable ? "Add your Mudi admin password in Settings." : "Mudi not reachable at \(host)."
+            error = reachable ? "Add your Mudi admin password in Settings."
+                : "Mudi not reachable at \(host)\(remoteHost.isEmpty ? "" : " or \(remoteHost)"). Join its Wi-Fi or LAN\(remoteHost.isEmpty ? "" : ", or connect to your tailnet / ZeroTier network")."
             return
         }
 
@@ -297,13 +316,21 @@ final class RouterStore {
         do {
             _ = try await client.call("system", "get_status")
         } catch {
-            if case GLError.unreachable = error { reachable = false } else { reachable = true }
-            self.error = error.localizedDescription
+            if case GLError.unreachable = error {
+                reachable = false
+                self.error = "Mudi not reachable at \(host)\(remoteHost.isEmpty ? "" : " or \(remoteHost)"). MudiBar needs this Mac on the Mudi's Wi-Fi or LAN\(remoteHost.isEmpty ? ", or a Tailscale/ZeroTier address in Settings" : ", or on the same tailnet / ZeroTier network")."
+            } else {
+                reachable = true
+                self.error = error.localizedDescription
+            }
+            connectedHost = nil
             writeStatus("error: \(error.localizedDescription)")
             checkOnline(false)
             return
         }
         reachable = true
+        connectedHost = await client.activeHost
+        if full { await client.keepAlive() }
 
         let results: [(String, Result<Any, Error>)] = await withTaskGroup(of: (String, Result<Any, Error>).self) { group in
             let bus = modemBus
@@ -351,7 +378,7 @@ final class RouterStore {
         afterRefresh()
         if full || !dumpedOnce { writeDump(); dumpedOnce = true }
         await fetchUIViewsIfRequested()
-        writeStatus("ok")
+        writeStatus("ok via=\(connectedHost ?? "?") \(await client.aliveLog ?? "alive: not run")")
     }
 
     // MARK: Parsing
@@ -612,7 +639,8 @@ final class RouterStore {
     }
 
     func openAdmin() {
-        let h = host.hasPrefix("http") ? host : "http://\(host)"
+        let target = connectedHost ?? host
+        let h = target.hasPrefix("http") ? target : "http://\(target)"
         if let u = URL(string: h) { NSWorkspace.shared.open(u) }
     }
 

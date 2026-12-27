@@ -40,7 +40,13 @@ Tested against firmware **4.10.4**.
 
 **Mac:** ⌥⌘M global hotkey, open at login, notifications.
 
-## Build
+## Network requirements
+
+MudiBar talks straight to the router at `192.168.8.1`, so **the Mac has to be on the Mudi's network**: joined to its Wi-Fi, or plugged into its LAN port. On any other network the popover says the Mudi isn't reachable.
+
+**Remote access over Tailscale or ZeroTier.** If the Mudi and the Mac are on the same tailnet or ZeroTier network, put the Mudi's address from that network (e.g. `100.x.y.z`) in **Settings → Remote access**. If the Mudi already runs Tailscale, a button fills in its address for you. MudiBar uses the LAN address when it answers, switches to the remote one when it doesn't, and switches back once the LAN is reachable again. Your Tailscale/ZeroTier setup on the Mudi has to let the tailnet reach the router's own admin page.
+
+
 
 Requires macOS 14+ and Xcode / Swift 5.10+.
 
@@ -58,6 +64,12 @@ Open the menu bar icon, go to **Settings**, and enter the Mudi's admin password.
 - Login uses GL.iNet's challenge/response scheme (sha256-crypt + sha256), implemented in `Crypt.swift` and checked against `openssl passwd`.
 - Reads are polled every few seconds. Calls the firmware doesn't support are dropped after the first "method not found".
 - Every write call matches the payload GL's own admin UI sends. Settings → Diagnostics → **Show dump file** writes a redacted copy of every API response, useful for mapping fields on other firmware.
+
+## Login safety
+
+- **Failed logins:** GL firmware locks the admin login for 10 minutes after 10 wrong passwords. MudiBar stops after 3 failures in a row, without retrying in the background, and resumes when you save the password again in Settings.
+- **One login at a time:** parallel requests that find the session expired share a single login, so one wrong password counts once.
+- **Session reuse:** after a gap (Mac asleep, network change), MudiBar checks the existing session with GL's `alive` call before logging in again.
 
 ## Credits
 
