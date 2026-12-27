@@ -510,28 +510,66 @@ final class RouterStore {
     /// Sample data used only by `--render` for layout checks.
     func loadDemo() {
         hasPassword = true; reachable = true; error = nil; lastUpdate = Date()
+        let GB = 1_073_741_824.0
         let demo: [String: Any] = [
-            "system.get_info": ["board_info": ["model": "GL.iNet GL-E5800"], "firmware_version": "4.8.2", "mac": "94:83:C4:00:00:01"],
+            "system.get_info": ["board_info": ["model": "GL.iNet GL-E5800"], "firmware_version": "4.10.4", "mac": "94:83:C4:00:00:01"],
             "system.get_status": ["system": ["uptime": 93_784.0, "cpu": ["temperature": 52.0], "load_average": [0.41, 0.36, 0.30],
-                                             "memory_total": 1_000_000_000, "memory_free": 520_000_000, "memory_buff_cache": 120_000_000],
-                                  "network": [["interface": "modem_0001", "online": true, "up": true], ["interface": "wan", "online": false, "up": false],
-                                              ["interface": "wwan", "online": false, "up": false]],
-                                  "wifi": [["ssid": "Mudi7-5G", "band": "5G", "up": true, "guest": false, "channel": 36, "name": "wifi5g"],
-                                           ["ssid": "Mudi7-2.4G", "band": "2G", "up": true, "guest": false, "channel": 6, "name": "wifi2g"]],
-                                  "service": [["name": "wgclient", "status": 1]]],
-            "modem.get_status": ["modems": [["simcard": ["carrier": "T-Mobile", "sim_state": "READY", "iccid": "8901260123456789012",
-                                                         "signal": ["network_type": "5G NSA", "band": "n41", "rsrp": -86, "rsrq": -11, "sinr": 18, "rssi": -61, "strength": 3]],
-                                             "imei": "356938035643809", "ip": "100.64.12.34"]]],
-            "mcu.get_status": ["charge_percent": 78, "charging": false, "battery_temp": 31],
+                                             "memory_total": 1_000_000_000, "memory_free": 520_000_000, "memory_buff_cache": 120_000_000,
+                                             "mcu": ["charge_percent": 78, "charging_status": 0, "temperature": 31]],
+                                  "network": [["interface": "modem_cpu", "online": true, "up": true], ["interface": "wan", "online": false, "up": false],
+                                              ["interface": "wwan", "online": false, "up": false], ["interface": "tethering", "online": false, "up": false]]],
+            "modem.get_cell_info": ["bus": "cpu", "cell_id": "1A2B3C004", "network_type": 5, "slot": 2, "tac": "123400", "signal": [
+                ["band": 41, "bandwidth": 100, "ca": 0, "network_type": 5, "pci": 412, "rsrp": -86, "rsrq": -11, "sinr": 18, "rssi": -32768, "strength": 4],
+                ["band": 25, "bandwidth": 20, "ca": 1, "network_type": 5, "pci": 412, "rsrp": -92, "rsrq": -12, "sinr": 12, "rssi": -32768, "strength": 3]]],
+            "modem.get_network_info": ["networks": [["apn": "fast.t-mobile.com", "bus": "cpu", "carrier": "T-Mobile", "dl_bandwidth": "120MHz",
+                                                     "ipv4": ["ip": "100.64.12.34"], "slot": "2"]]],
+            "modem.get_sim_status": ["sims": [
+                ["slot": 1, "carrier": "Verizon", "status": 6, "strength": 3, "technology": 4, "type": 0, "iccid": "89148000000000000001"],
+                ["slot": 2, "carrier": "T-Mobile", "status": 6, "strength": 4, "technology": 5, "type": 1, "iccid": "89012600000000000002"]]],
+            "modem.get_cellular_info": ["modems": [["name": "RG650V-NA", "vendor": "Quectel", "imei": ["356938035643809", "356938035643817"],
+                                                    "slot_support_esim": [2],
+                                                    "band": ["LTE": [2, 4, 5, 12, 13, 14, 25, 26, 30, 41, 48, 66, 71],
+                                                             "NR-NSA": [2, 5, 25, 41, 48, 66, 71, 77], "NR-SA": [2, 5, 25, 41, 48, 66, 71, 77]]]]],
+            "modem.get_slot_failover_config": ["current_sim": 2, "enable_switch": true, "slot_priority": [2, 1]],
+            "modem.get_band_config": ["band_enable": false, "network_mode": "AUTO"],
+            "modem.get_traffic_config": [
+                "traffic": [["slot": 1, "type": 0, "traffic_total": String(Int(4.2 * GB))], ["slot": 2, "type": 1, "traffic_total": String(Int(41.7 * GB))]],
+                "limit": [["slot": 1, "type": 0, "enable": false], ["slot": 2, "type": 1, "enable": true, "threshold": String(Int(50 * GB)), "day": "1"]]],
+            "modem.get_sms_list": ["list": [
+                ["name": "sms1", "slot": 2, "phone_number": "T-Mobile", "date": "26-12-27 09:14:02", "status": 0,
+                 "body": "Your verification code is 482913. Don't share it with anyone."],
+                ["name": "sms2", "slot": 2, "phone_number": "456", "date": "26-12-26 18:02:44", "status": 1,
+                 "body": "You've used 80% of your high-speed data for this cycle. Visit the app to add more."],
+                ["name": "sms3", "slot": 1, "phone_number": "Verizon", "date": "26-12-24 11:30:10", "status": 1,
+                 "body": "Welcome! Your international travel pass is active for 24 hours."]]],
+            "modem.get_signals": ["signals": [
+                ["slot": 1, "signal": [["ca": 0, "rsrp": -104, "sinr": 6, "network_type": 4]]],
+                ["slot": 2, "signal": [["ca": 0, "rsrp": -86, "sinr": 18, "network_type": 5]]]]],
+            "wifi.get_config": ["res": [
+                ["band": "2G", "ifaces": [["name": "wifi2g", "ssid": "Mudi7", "enabled": true, "guest": false, "key": "demo-password", "encryption": "psk2"],
+                                          ["name": "guest2g", "ssid": "Mudi7-Guest", "enabled": true, "guest": true, "key": "guest-demo", "encryption": "psk2"]]],
+                ["band": "5G", "ifaces": [["name": "wifi5g", "ssid": "Mudi7", "enabled": true, "guest": false, "key": "demo-password", "encryption": "psk2"],
+                                          ["name": "guest5g", "ssid": "Mudi7-Guest", "enabled": false, "guest": true, "key": "guest-demo", "encryption": "psk2"]]]]],
+            "adguardhome.get_config": ["enabled": true, "dns_enabled": true],
+            "tailscale.get_config": ["enabled": true],
+            "vpn-client.get_status": ["status_list": [["tunnel_id": 1, "name": "WireGuard · Home", "enabled": false]]],
+            "black_white_list.get_config": ["mode": "black", "black_mac": ["AA:BB:CC:00:00:04"]],
             "clients.get_list": ["clients": [
                 ["mac": "AA:BB:CC:00:00:01", "alias": "MacBook Pro", "ip": "192.168.8.152", "iface": "5G", "online": true, "rx": 2_400_000, "tx": 310_000, "total_rx": 9e9, "total_tx": 1.2e9],
                 ["mac": "AA:BB:CC:00:00:02", "name": "iPhone", "ip": "192.168.8.171", "iface": "5G", "online": true, "rx": 120_000, "tx": 20_000, "total_rx": 2e9, "total_tx": 3e8],
-                ["mac": "AA:BB:CC:00:00:03", "name": "iPad", "ip": "192.168.8.180", "iface": "2.4G", "online": false]]],
+                ["mac": "AA:BB:CC:00:00:03", "name": "iPad", "ip": "192.168.8.180", "iface": "2.4G", "online": true, "rx": 40_000, "tx": 6_000, "total_rx": 1.4e10, "total_tx": 9e8],
+                ["mac": "AA:BB:CC:00:00:04", "name": "Smart TV", "ip": "192.168.8.190", "iface": "2.4G", "online": true, "rx": 0, "tx": 0, "total_rx": 3e8, "total_tx": 1e7],
+                ["mac": "AA:BB:CC:00:00:05", "name": "Kindle", "ip": "192.168.8.201", "iface": "2.4G", "online": false]]],
         ]
         raw = demo
         snap = Self.parse(raw)
         let now = Date()
-        history = (0..<60).map { i in Sample(t: now.addingTimeInterval(Double(i - 60) * 5), down: 1_500_000 + sin(Double(i) / 5) * 900_000, up: 200_000 + cos(Double(i) / 4) * 90_000) }
+        history = (0..<60).map { i in Sample(t: now.addingTimeInterval(Double(i - 60) * 5), down: 4_500_000 + sin(Double(i) / 5) * 2_400_000, up: 600_000 + cos(Double(i) / 4) * 250_000) }
+        signalLog = SignalLog.demo()
+        speedResults = [
+            SpeedResult(date: now.addingTimeInterval(-1800), down: 312e6, up: 41e6, ping: 38, carrier: "T-Mobile"),
+            SpeedResult(date: now.addingTimeInterval(-86400), down: 187e6, up: 22e6, ping: 44, carrier: "T-Mobile"),
+            SpeedResult(date: now.addingTimeInterval(-2 * 86400), down: 64e6, up: 11e6, ping: 52, carrier: "Verizon")]
     }
 
     // MARK: Actions

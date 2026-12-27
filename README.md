@@ -4,6 +4,17 @@ A native macOS menu bar app for the **GL.iNet Mudi 7 (GL-E5800)** 5G travel rout
 
 Tested against firmware **4.10.4**.
 
+<p align="center">
+  <img src="screenshots/overview.png" width="270" alt="Overview tab">
+  <img src="screenshots/cellular.png" width="270" alt="Cellular tab">
+  <img src="screenshots/devices.png" width="270" alt="Devices tab">
+</p>
+<p align="center">
+  <img src="screenshots/sms.png" width="270" alt="SMS tab">
+  <img src="screenshots/settings.png" width="270" alt="Settings tab">
+</p>
+<p align="center"><sub>Screenshots use the app's built-in sample data.</sub></p>
+
 ## Features
 
 **Menu bar:** signal bars, network type (5G SA / LTE …), battery %, optional download speed.
@@ -37,6 +48,8 @@ Requires macOS 14+ and Xcode / Swift 5.10+.
 ./build.sh            # builds build/MudiBar.app
 ./build.sh --install  # also copies to /Applications and launches it
 ```
+
+`MudiBar --render out.png` renders each tab to `out-0.png` … `out-4.png` from the sample data (set `MUDI_TALL=1` for full-length tabs). That's how the screenshots above were made.
 
 Open the menu bar icon, go to **Settings**, and enter the Mudi's admin password. It's stored in the macOS Keychain.
 

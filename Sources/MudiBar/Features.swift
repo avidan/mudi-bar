@@ -190,6 +190,22 @@ final class SignalLog {
         try? (keep.joined(separator: "\n") + (keep.isEmpty ? "" : "\n")).write(to: url, atomically: true, encoding: .utf8)
     }
 
+    /// Synthetic six hours of history for screenshots.
+    static func demo() -> SignalLog {
+        let log = SignalLog(dir: URL(fileURLWithPath: "/nonexistent"))
+        let now = Date()
+        log.points = (0..<720).map { i in
+            let t = now.addingTimeInterval(Double(i - 720) * 30)
+            let x = Double(i)
+            let slot = (300..<340).contains(i) ? 1 : 2
+            let rsrp = (slot == 1 ? -104 : -90) + sin(x / 40) * 6 + sin(x / 7) * 2
+            let sinr = (slot == 1 ? 6 : 15) + sin(x / 30) * 5
+            return LogPoint(t: t, slot: slot, rat: slot == 1 ? "LTE" : "5G SA", band: "", rsrp: rsrp, sinr: sinr,
+                            down: max(0, 600_000 + sin(x / 15) * 500_000), up: 80_000)
+        }
+        return log
+    }
+
     func append(_ p: LogPoint) {
         if let last = points.last, p.t.timeIntervalSince(last.t) < 25 { return } // one point per ~30 s
         points.append(p)
