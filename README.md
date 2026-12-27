@@ -55,3 +55,7 @@ API details were cross-checked against community reverse-engineering work:
 [HarvsG/gli4py](https://github.com/HarvsG/gli4py).
 
 Not affiliated with GL.iNet.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
